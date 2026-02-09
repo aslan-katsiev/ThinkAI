@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ThinkAI</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    /* Добавляем только стили для полного экрана */
+    html, body {
+      height: 100%;
+      width: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      font-family: Arial, sans-serif;
+    }
+    
+    .app {
+      height: 100vh;
+      width: 100vw;
+      max-width: none;
+      margin: 0;
+      border-radius: 0;
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(135deg, #ffffff 0%, #000000 100%);
+    }
+    
+    header {
+      text-align: center;
+      padding: 20px;
+      border-radius: 10px;
+      background: rgba(0, 0, 0, 0.1);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+    }
+    
+    header h1 {
+      font-size: 3.5rem;
+      margin: 0;
+      color: white;
+      text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+      letter-spacing: 1px;
+    }
+    
+    header p {
+      font-size: 1.2rem;
+      margin: 10px 0 0 0;
+      color: rgba(255, 255, 255, 0.9);
+    }
+    
+    .main-content {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+    
+    .sidebar {
+      width: 200px;
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(10px);
+      padding: 20px;
+      border-right: 1px solid rgba(255, 255, 255, 0.2);
+    }
+    
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+    
+    .controls select {
+      width: 100%;
+      padding: 10px;
+      border: none;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.9);
+      font-size: 0.9rem;
+      cursor: pointer;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+    }
+    
+    .controls select:focus {
+      outline: none;
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.5);
+    }
+    
+    .chat-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 20px;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    .chat-wrapper {
+      width: 100%;
+      max-width: 800px;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      transform: translateX(-100px);
+    }
+    
+    /* При узком окне убираем сдвиг, чтобы чат не залезал на sidebar */
+    @media (max-width: 1199px) {
+      .chat-wrapper {
+        transform: none;
+      }
+    }
+    
+    #chat {
+      flex: 1;
+      overflow-y: auto;
+      background: #2d2d2d;
+      border-radius: 15px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    }
+    
+    .input-area {
+      display: flex;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.9);
+      padding: 15px;
+      border-radius: 15px;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+      position: relative;
+    }
+    
+    #task {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      background: white;
+      transition: all 0.3s ease;
+    }
+    
+    #task:focus {
+      outline: none;
+      box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.5);
+    }
+    
+    #task.input-error {
+      animation: shake 0.5s ease;
+      box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.5);
+    }
+    
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); }
+      75% { transform: translateX(8px); }
+    }
+    
+    .input-error-message {
+      position: absolute;
+      top: -45px;
+      left: 0;
+      background: rgba(255, 255, 255, 0.95);
+      color: #333;
+      padding: 10px 15px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+      animation: slideDown 0.3s ease;
+      z-index: 100;
+      pointer-events: none;
+      font-weight: 500;
+    }
+    
+    @keyframes slideDown {
+      from {
+        opacity: 0;
+        transform: translateY(-10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    
+    .input-area {
+      position: relative;
+    }
+    
+    .input-area button {
+      padding: 12px 20px;
+      border: none;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #464646 0%, #636363 100%);
+      color: white;
+      font-size: 1.2rem;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+      min-width: 50px;
+      position: relative;
+    }
+    
+    .input-area button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+    }
+    
+    /* Стили для всплывающих подсказок */
+    .input-area button::before {
+      content: attr(title);
+      position: absolute;
+      bottom: 100%;
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      background: rgba(0, 0, 0, 0.85);
+      color: white;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+      z-index: 1000;
+      font-weight: 500;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
+    
+    .input-area button::after {
+      content: '';
+      position: absolute;
+      bottom: 100%;
+      left: 50%;
+      transform: translateX(-50%) translateY(-2px);
+      border: 6px solid transparent;
+      border-top-color: rgba(0, 0, 0, 0.85);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+      z-index: 1001;
+    }
+    
+    .input-area button:hover::before,
+    .input-area button:hover::after {
+      opacity: 1;
+      transform: translateX(-50%) translateY(-12px);
+    }
+    
+    .input-area button:hover::after {
+      transform: translateX(-50%) translateY(-6px);
+    }
+    
+    /* Стили для сообщений чата */
+    .message {
+      margin-bottom: 15px;
+      padding: 10px 15px;
+      border-radius: 10px;
+      max-width: 80%;
+    }
+    
+    .user-message {
+      background: white;
+      color: black;
+      margin-left: auto;
+    }
+    
+    .ai-message {
+      background: #3a3a3a;
+      color: #e0e0e0;
+    }
+    
+    /* Стили для скроллбара */
+    #chat::-webkit-scrollbar {
+      width: 8px;
+    }
+    
+    #chat::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.05);
+      border-radius: 4px;
+    }
+    
+    #chat::-webkit-scrollbar-thumb {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="app">
+  <header>
+    <h1>ThinkAI</h1>
+    <p>Учись думать, а не списывать</p>
+    <p id="backend-status" style="font-size: 0.9rem; margin-top: 8px; opacity: 0.9;">Проверка связи с бэкендом...</p>
+  </header>
+
+  <div class="main-content">
+    <div class="sidebar">
+      <div class="controls">
+        <select id="subject">
+          <option value="math">Математика</option>
+          <option value="physics">Физика</option>
+        </select>
+
+        <select id="level">
+          <option value="basic">Базовый</option>
+          <option value="normal">Обычный</option>
+          <option value="advanced">Углублённый</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="chat-container">
+      <div class="chat-wrapper">
+        <div id="chat">
+          <!-- Сообщения будут добавляться здесь -->
+          <div class="message ai-message">
+            Привет! Я ThinkAI. Опиши задачу, и я помогу тебе разобраться с ней. Используй кнопки для получения объяснений, подсказок или проверки решения.
+          </div>
+        </div>
+
+        <div class="input-area">
+          <input id="task" placeholder="Опиши задачу или что непонятно..." onkeypress="if(event.key === 'Enter') send('explain')" />
+          <button onclick="send('explain')" title="Объяснить">💡</button>
+          <button onclick="send('hint')" title="Подсказка">👉</button>
+          <button onclick="send('check')" title="Проверить">✅</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
